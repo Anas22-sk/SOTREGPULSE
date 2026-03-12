@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>SOTREG pulse | Maintenance</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="login-screen" class="admin-auth-bg">
+        <div class="auth-box" style="width: 450px;">
+            <div class="auth-header">
+                <div class="logo">SOTREG<span>PULSE</span></div>
+                <p>Portail de Gestion & Maintenance</p>
+            </div>
+
+            <div class="login-tabs">
+                <button id="tab-admin" class="tab-btn active" onclick="switchLogin('admin')">Espace
+                    Administrateur</button>
+                <button id="tab-mech" class="tab-btn" onclick="switchLogin('mech')">Espace Mécanicien</button>
+            </div>
+
+            <div class="auth-form" id="form-admin">
+                <div class="input-group">
+                    <label>Identifiant (Admin)</label>
+                    <input type="text" id="username-admin" placeholder="Saisir 'admin'">
+                </div>
+                <div class="input-group">
+                    <label>Mot de passe</label>
+                    <input type="password" id="password-admin" placeholder="Saisir 'admin123'">
+                </div>
+                <button class="btn-auth" onclick="handleLogin('admin')">Accéder au Dashboard Admin</button>
+            </div>
+
+            <div class="auth-form hidden" id="form-mech">
+                <div class="input-group">
+                    <label>Matricule Mécanicien</label>
+                    <input type="text" id="username-mech" placeholder="Saisir 'mec'">
+                </div>
+                <div class="input-group">
+                    <label>Code PIN</label>
+                    <input type="password" id="password-mech" placeholder="Saisir '1234'">
+                </div>
+                <button class="btn-auth mech-btn" onclick="handleLogin('mech')">Accéder à l'Atelier</button>
+            </div>
+
+            <div class="auth-footer">
+                Accès strictement réservé au personnel autorisé SOTREG.
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD ADMINISTRATEUR -->
+    <div id="main-dashboard" class="hidden">
+        <header class="dashboard-nav">
+            <div class="logo">SOTREG<span>pulse</span></div>
+            <div class="user-info">
+                <span>Poste: <strong>1ère poste</strong> | Admin: <strong>permanancer</strong></span>
+                <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+            </div>
+        </header>
+
+        <main class="content">
+            <h2 class="section-title">Synthèse de la Situation (R39)</h2>
+            <div class="kpi-container">
+                <div class="kpi-card">
+                    <div class="kpi-title">FLOTTE</div>
+                    <div class="kpi-value">32</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">BESOIN</div>
+                    <div class="kpi-value">12</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">RESERVE</div>
+                    <div class="kpi-value">20</div>
+                </div>
+                <div class="kpi-card highlight-yellow">
+                    <div class="kpi-title">EN PANNE</div>
+                    <div class="kpi-value">3</div>
+                </div>
+                <div class="kpi-card highlight-orange">
+                    <div class="kpi-title">DISPONIBLE</div>
+                    <div class="kpi-value">26</div>
+                </div>
+                <div class="kpi-card highlight-red">
+                    <div class="kpi-title">RESERVE REEL</div>
+                    <div class="kpi-value">14</div>
+                </div>
+            </div>
+
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h2 class="section-title" style="margin-bottom: 0;">Détail de la Flotte</h2>
+                <button class="btn-action" style="background:#e67e22;" onclick="openMechanicRequest()"> Demande de
+                    maintenance</button>
+            </div>
+
+            <div class="table-section">
+                <table class="sotreg-table">
+                    <thead>
+                        <tr>
+                            <th>Véhicule</th>
+                            <th>Libellé</th>
+                            <th>État / Anomalie</th>
+                            <th>Catégorie</th>
+                            <th>Statut</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fleet-body-admin">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Map Section -->
+            <div id="map-section" class="hidden map-container-wrapper">
+                <div class="map-header">
+                    <h3 id="target-bus">Position du Véhicule</h3>
+                    <button class="btn-close" onclick="closeMap()">✖</button>
+                </div>
+                <div id="map"></div>
+                <div id="bus-temp" class="temp-badge"></div>
+            </div>
+        </main>
+    </div>
+
+    <!-- DASHBOARD MÉCANICIEN -->
+    <div id="mechanic-dashboard" class="hidden">
+        <header class="dashboard-nav" style="border-bottom: 4px solid var(--orange);">
+            <div class="logo">Outil<span>Mécanicien</span></div>
+            <div class="user-info">
+                <span>Connecté: <strong>Équipe Maintenance</strong></span>
+                <button class="btn-logout" onclick="handleLogout()">Déconnexion</button>
+            </div>
+        </header>
+
+        <main class="content">
+            <h2 class="section-title" style="border-left-color: var(--orange);">Demandes d'Interventions (Tickets)</h2>
+            <div class="table-section" style="margin-bottom: 40px;">
+                <table class="sotreg-table">
+                    <thead>
+                        <tr>
+                            <th>ID Ticket</th>
+                            <th>Véhicule</th>
+                            <th>Urgence</th>
+                            <th>Description de la panne</th>
+                            <th>Action Rapide</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requests-body">
+                        <!-- Rempli par JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <h2 class="section-title" style="border-left-color: var(--green);">Véhicules Actuellement en Réparation (À
+                l'arrêt)</h2>
+            <div class="table-section">
+                <table class="sotreg-table">
+                    <thead>
+                        <tr>
+                            <th>Véhicule</th>
+                            <th>Libellé</th>
+                            <th>Anomalie déclarée</th>
+                            <th>Statut Actuel</th>
+                            <th>Marquer comme Terminé</th>
+                        </tr>
+                    </thead>
+                    <tbody id="fleet-body-mech">
+                        <!-- Rempli par JS avec les bus en panne -->
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <!-- Mechanic Request Modal (Admin Side) -->
+    <div id="mechanic-modal" class="hidden modal-overlay">
+        <div class="modal-content">
+            <h3>Demande d'Intervention Mécanique</h3>
+            <div class="input-group">
+                <label>Véhicule</label>
+                <select id="mech-vehicule">
+                    <option value="">Sélectionner un véhicule</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Urgence</label>
+                <select id="mech-urgency">
+                    <option value="Basse">🟢 Basse</option>
+                    <option value="Moyenne">🟠 Moyenne</option>
+                    <option value="Haute">🔴 Haute (Critique)</option>
+                </select>
+            </div>
+            <div class="input-group" style="margin-bottom:0;">
+                <label>Description du besoin</label>
+                <textarea id="mech-desc" rows="3"
+                    style="width:100%; border:1px solid #bdc3c7; border-radius:6px; font-family:inherit; padding:10px;"></textarea>
+            </div>
+            <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:20px;">
+                <button class="btn-auth" style="background:#95a5a6; width:auto;"
+                    onclick="closeMechanicRequest()">Annuler</button>
+                <button class="btn-auth" style="background:#2ecc71; width:auto;"
+                    onclick="submitMechanicRequest()">Envoyer le Ticket</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
